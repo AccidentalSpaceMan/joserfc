@@ -7,6 +7,7 @@ from ._rfc7518.ec_key import ECKey
 from ._rfc7518.oct_key import OctKey
 from ._rfc7518.rsa_key import RSAKey
 from ._rfc8037.okp_key import OKPKey
+from ._rfc9964.akp_key import AKPKey
 from .errors import (
     InvalidKeyIdError,
     InvalidKeyTypeError,
@@ -20,13 +21,14 @@ __all__ = [
     "RSAKey",
     "ECKey",
     "OKPKey",
+    "AKPKey",
     "Key",
     "KeySet",
     "JWKRegistry",
     "KeySetSerialization",
 ]
 
-Key = OctKey | RSAKey | ECKey | OKPKey
+Key = OctKey | RSAKey | ECKey | OKPKey | AKPKey
 
 
 class JWKRegistry:
@@ -50,6 +52,7 @@ class JWKRegistry:
         RSAKey.key_type: RSAKey,
         ECKey.key_type: ECKey,
         OKPKey.key_type: OKPKey,
+        AKPKey.key_type: AKPKey,
     }
 
     @classmethod
@@ -61,7 +64,7 @@ class JWKRegistry:
         :param data: the key data in bytes, string, or dict.
         :param key_type: an optional key type in string.
         :param parameters: extra key parameters
-        :return: OctKey, RSAKey, ECKey, or OKPKey
+        :return: OctKey, RSAKey, ECKey, OKPKey, or AKPKey
         """
         if isinstance(data, dict) and key_type is None:
             if "kty" in data:
@@ -90,7 +93,8 @@ class JWKRegistry:
         """A class method for generating key according to the given key type.
         When ``key_type`` is "oct" and "RSA", the second parameter SHOULD be
         a key size in bits. When ``key_type`` is "EC" and "OKP", the second
-        parameter SHOULD be a "crv" string.
+        parameter SHOULD be a "crv" string. When ``key_type`` is "AKP", the
+        second parameter SHOULD be an "alg" string, e.g. "ML-DSA-65".
 
         .. code-block:: python
 
