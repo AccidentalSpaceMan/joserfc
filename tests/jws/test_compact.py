@@ -72,7 +72,7 @@ class TestCompact(TestCase):
 
     def test_signature_exceeded_size_error(self):
         header = json_b64encode({"alg": "HS256"})
-        exceeded_signature = urlsafe_b64encode(("o" * 1000).encode("utf8"))
+        exceeded_signature = urlsafe_b64encode(("o" * 5000).encode("utf8"))
         fake_jws = header + b"." + urlsafe_b64encode(b"o") + b"." + exceeded_signature
         self.assertRaises(ExceededSizeError, deserialize_compact, fake_jws, self.key)
 

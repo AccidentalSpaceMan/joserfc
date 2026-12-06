@@ -1,0 +1,73 @@
+.. _rfc9964:
+
+RFC 9964
+========
+
+RFC9964 defines how to use ML-DSA (FIPS 204), a post-quantum digital
+signature algorithm, in JOSE and COSE. Classical signatures such as RSA,
+ECDSA and EdDSA can be forged by a large enough quantum computer;
+ML-DSA is designed to resist that.
+
+Implementation
+--------------
+
+**joserfc** implements ONLY the JOSE-related portions of RFC 9964:
+
+- the ``AKP`` (Algorithm Key Pair) key type, as :ref:`AKPKey`
+- the ``ML-DSA-44``, ``ML-DSA-65`` and ``ML-DSA-87`` JWS algorithms
+
+Signatures use pure ML-DSA with an empty context string. HashML-DSA
+(pre-hashing) is not defined for JOSE and is not supported.
+
+ML-DSA signatures are much larger than classical ones:
+
+========= ================ ==================== =======================
+Algorithm Public key bytes Signature bytes      Signature in a JWS
+========= ================ ==================== =======================
+ML-DSA-44 1312             2420                 3227 characters
+ML-DSA-65 1952             3309                 4412 characters
+ML-DSA-87 2592             4627                 6170 characters
+ES256     64               64                   86 characters
+========= ================ ==================== =======================
+
+Example Usage
+-------------
+
+Signing with an ``ML-DSA-65`` key:
+
+.. code-block:: python
+
+    from joserfc import jwt
+    from joserfc.jwk import AKPKey
+
+    private_key = AKPKey.generate_key("ML-DSA-65")
+    token = jwt.encode({"alg": "ML-DSA-65"}, {"sub": "alice"}, private_key, algorithms=["ML-DSA-65"])
+
+Verification:
+
+.. code-block:: python
+
+    public_key = AKPKey.import_key(private_key.as_dict(private=False))
+    jwt.decode(token, public_key, algorithms=["ML-DSA-65"])
+
+Signing with classical and post-quantum keys together
+-----------------------------------------------------
+
+During a migration, a verifier may want both a classical and a post-quantum
+signature. The general JWS JSON serialization can carry both over the same
+payload, with no new algorithm:
+
+.. code-block:: python
+
+    from joserfc import jws
+    from joserfc.jwk import AKPKey, ECKey, KeySet
+
+    keys = KeySet([
+        ECKey.generate_key("P-256", parameters={"kid": "ec"}),
+        AKPKey.generate_key("ML-DSA-65", parameters={"kid": "pq"}),
+    ])
+    members = [
+        {"protected": {"alg": "ES256"}, "header": {"kid": "ec"}},
+        {"protected": {"alg": "ML-DSA-65"}, "header": {"kid": "pq"}},
+    ]
+    value = jws.serialize_json(members, b"payload", keys, algorithms=["ES256", "ML-DSA-65"])

@@ -12,6 +12,16 @@ Changelog
 .. module:: joserfc
     :noindex:
 
+Unreleased
+----------
+
+- **JWK**: Add ``AKPKey``, the "AKP" key type for ML-DSA, per RFC 9964.
+- **JWS**: Add the post-quantum ``ML-DSA-44``, ``ML-DSA-65`` and ``ML-DSA-87``
+  algorithms, per RFC 9964. They need a ``cryptography`` release with ML-DSA
+  support and, like other optional algorithms, must be allowed explicitly.
+- **JWS**: Raise ``JWSRegistry.max_signature_length`` from 1024 to 6200 so that
+  ML-DSA-87 signatures (6170 characters once encoded) are accepted.
+
 1.8.0
 -----
 

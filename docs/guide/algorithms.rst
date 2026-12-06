@@ -24,6 +24,7 @@ The JSON Web Key (JWK) algorithms contains:
 - :ref:`RSAKey` : accepts key size in bits, ``key_size`` MUST ``>=512`` and dividable by 8.
 - :ref:`ECKey` : accepts ``crv`` with ``P-256``, ``P-384``, ``P-521``, and ``secp256k1``.
 - :ref:`OKPKey` : accepts ``crv`` with ``Ed25519``, ``Ed448``, ``X25519``, and ``X448``.
+- :ref:`AKPKey` : accepts ``alg`` with ``ML-DSA-44``, ``ML-DSA-65``, and ``ML-DSA-87``.
 
 .. _jws_algorithms:
 
@@ -31,7 +32,7 @@ JSON Web Signature
 ------------------
 
 ``joserfc.jws`` module supports algorithms from RFC7518, RFC8037,
-and RFC8812. You MUST specify the correct key type for each algorithm.
+RFC8812, RFC9864, and RFC9964. You MUST specify the correct key type for each algorithm.
 
 ============== ========== ============================
 Algorithm name Key Type      Requirements
@@ -53,11 +54,18 @@ EdDSA          OKPKey      :bdg-danger:`Deprecated`
 ES256K         ECKey       :bdg-muted:`Optional`
 Ed25519        OKPKey      :bdg-muted:`Optional`
 Ed448          OKPKey      :bdg-muted:`Optional`
+ML-DSA-44      AKPKey      :bdg-muted:`Optional`
+ML-DSA-65      AKPKey      :bdg-muted:`Optional`
+ML-DSA-87      AKPKey      :bdg-muted:`Optional`
 ============== ========== ============================
 
 .. versionadded:: 1.5.0
 
     ``Ed25519`` and ``Ed448`` are added since 1.5.0 per RFC9864.
+
+``ML-DSA-44``, ``ML-DSA-65`` and ``ML-DSA-87`` are the post-quantum signature
+algorithms from RFC9964. They are available when the installed ``cryptography``
+supports ML-DSA. See :ref:`rfc9964`.
 
 By default, JWS ``serialize`` and ``deserialize`` methods will ONLY allow recommended
 algorithms. To use non-recommended algorithms, developers MUST explicitly specify the
