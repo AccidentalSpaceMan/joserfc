@@ -301,6 +301,54 @@ Supported key derivation functions:
 - **HKDF** (recommended)
 - **PBKDF2** (password-based, may require higher iteration counts)
 
+.. _AKPKey:
+
+AKPKey
+------
+
+An :class:`AKPKey` is an "Algorithm Key Pair" defined in RFC9964_ for the
+post-quantum ML-DSA signature algorithms (FIPS 204). Unlike other key types,
+its ``alg`` member is REQUIRED: the key belongs to exactly one of
+``ML-DSA-44``, ``ML-DSA-65`` or ``ML-DSA-87``.
+
+.. _RFC9964: https://www.rfc-editor.org/rfc/rfc9964
+
+.. note::
+
+    ML-DSA needs a ``cryptography`` release with ML-DSA support. With older
+    releases, using an ``AKPKey`` raises ``InvalidKeyTypeError``.
+
+Generate an "AKP" key
+~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: python
+
+    from joserfc.jwk import AKPKey
+
+    key = AKPKey.generate_key("ML-DSA-65")
+
+Import an "AKP" key
+~~~~~~~~~~~~~~~~~~~
+
+You can import an ``AKPKey`` from PEM/DER bytes, a native ``cryptography``
+ML-DSA key, or a JWK (in dict). In a JWK, ``pub`` is the raw public key and
+``priv`` is the 32-byte seed; expanded private keys are not accepted.
+
+.. code-block:: python
+
+    from joserfc.jwk import AKPKey
+
+    key = AKPKey.import_key({
+        "kty": "AKP",
+        "alg": "ML-DSA-44",
+        "pub": "...",   # 1312 bytes, base64url-encoded
+        "priv": "...",  # 32-byte seed, base64url-encoded
+    })
+
+When importing, ``joserfc`` checks that the seed is exactly 32 bytes, that
+``pub`` matches the key derived from ``priv``, and that ``alg`` matches the
+key material.
+
 Key Set
 -------
 

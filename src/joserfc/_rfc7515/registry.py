@@ -51,8 +51,9 @@ class JWSRegistry:
     max_header_length: int = 512
     #: max payload content's size in bytes
     max_payload_length: int = 128000
-    #: max signature's size in bytes
-    max_signature_length: int = 1024
+    #: max signature's size in bytes (base64url-encoded). ML-DSA-87 (RFC 9964)
+    #: signatures are 4627 bytes, which is 6170 characters once encoded.
+    max_signature_length: int = 6200
 
     def __init__(
         self,

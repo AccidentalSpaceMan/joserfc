@@ -227,7 +227,7 @@ class TestJSON(TestCase):
         data: FlattenedJSONSerialization = {
             "protected": to_str(json_b64encode({"alg": "HS256"})),
             "payload": to_str(json_b64encode({"a": "a"})),
-            "signature": to_str(urlsafe_b64encode(("o" * 1000).encode("utf-8"))),
+            "signature": to_str(urlsafe_b64encode(("o" * 5000).encode("utf-8"))),
         }
         self.assertRaises(ExceededSizeError, deserialize_json, data, self.key)
         data: GeneralJSONSerialization = {
@@ -235,7 +235,7 @@ class TestJSON(TestCase):
             "signatures": [
                 {
                     "protected": to_str(json_b64encode({"alg": "HS256"})),
-                    "signature": to_str(urlsafe_b64encode(("o" * 1000).encode("utf-8"))),
+                    "signature": to_str(urlsafe_b64encode(("o" * 5000).encode("utf-8"))),
                 }
             ],
         }
