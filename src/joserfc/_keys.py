@@ -13,6 +13,7 @@ from .errors import (
     InvalidKeyTypeError,
     MissingKeyError,
     MissingKeyTypeError,
+    UnsupportedKeyAlgorithmError,
 )
 from .util import to_bytes
 
@@ -182,12 +183,13 @@ class KeySet:
         keys: list[Key] = []
 
         for data in value["keys"]:
-            # RFC 7517, Section 5: ignore a key whose "kty" is not understood
-            # rather than failing the whole set (for example a post-quantum key
-            # published alongside classical ones).
+            # RFC 7517, Section 5: ignore a key whose "kty" is not understood, or
+            # whose "alg" its key type does not support, rather than failing the
+            # whole set (for example a post-quantum key published alongside
+            # classical ones). Malformed keys of a supported kind still raise.
             try:
                 keys.append(cls.registry_cls.import_key(data, parameters=parameters))
-            except InvalidKeyTypeError:
+            except (InvalidKeyTypeError, UnsupportedKeyAlgorithmError):
                 continue
 
         if not keys:

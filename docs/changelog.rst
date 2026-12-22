@@ -21,6 +21,9 @@ Unreleased
   support and, like other optional algorithms, must be allowed explicitly.
 - **JWS**: Raise ``JWSRegistry.max_signature_length`` from 1024 to 6200 so that
   ML-DSA-87 signatures (6170 characters once encoded) are accepted.
+- **JWK**: ``KeySet.import_key_set`` skips a key whose ``alg`` its key type does not
+  support, such as a future "AKP" algorithm, instead of failing the whole set.
+- **JWK**: Reject a non-"AKP" JWK that claims an ML-DSA algorithm.
 
 1.8.0
 -----
