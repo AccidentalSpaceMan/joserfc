@@ -13,7 +13,7 @@ from typing import Any, Literal, NotRequired, Self, TypedDict, cast
 from .._rfc7517.models import AsymmetricKey
 from .._rfc7517.pem import CryptographyBinding, import_from_pem_key
 from .._rfc7517.types import AnyKey, DictKey, KeyParameters
-from ..errors import InvalidKeyTypeError, KeyParameterError
+from ..errors import InvalidKeyTypeError, KeyParameterError, UnsupportedKeyAlgorithmError
 from ..registry import KeyParameter
 from ..util import to_bytes, urlsafe_b64decode, urlsafe_b64encode
 
@@ -66,8 +66,16 @@ def _public_classes() -> dict[str, Any]:
 
 def _check_alg(alg: Any) -> LiteralAKPAlgorithms:
     if alg not in MLDSA_ALGORITHMS:
-        raise KeyParameterError(f"Unsupported 'AKP' algorithm: '{alg}'")
+        raise UnsupportedKeyAlgorithmError(f"Unsupported 'AKP' algorithm: '{alg}'")
     return cast(LiteralAKPAlgorithms, alg)
+
+
+def _decode_member(name: str, value: str) -> bytes:
+    try:
+        return urlsafe_b64decode(to_bytes(value))
+    except ValueError:  # includes binascii.Error
+        # "from None" keeps the original error, which may quote the key, out of tracebacks
+        raise KeyParameterError(f"'{name}' is not valid base64url") from None
 
 
 def get_key_algorithm(key: PublicAKPKey | PrivateAKPKey) -> LiteralAKPAlgorithms:
@@ -124,20 +132,20 @@ class AKPBinding(CryptographyBinding):
     @classmethod
     def import_private_key(cls, obj: AKPDictKey) -> PrivateAKPKey:
         alg = _check_alg(obj["alg"])
-        seed = urlsafe_b64decode(to_bytes(obj["priv"]))
+        seed = _decode_member("priv", obj["priv"])
         # RFC 9964 Section 7.3: the seed length check MUST be performed.
         if len(seed) != SEED_SIZE:
             raise KeyParameterError(f"'priv' must be a {SEED_SIZE}-byte seed")
         key = _private_classes()[alg].from_seed_bytes(seed)
         pub = key.public_key().public_bytes_raw()
-        if pub != urlsafe_b64decode(to_bytes(obj["pub"])):
+        if pub != _decode_member("pub", obj["pub"]):
             raise KeyParameterError("'pub' does not match 'priv'")
         return key
 
     @classmethod
     def import_public_key(cls, obj: AKPDictKey) -> PublicAKPKey:
         alg = _check_alg(obj["alg"])
-        pub = urlsafe_b64decode(to_bytes(obj["pub"]))
+        pub = _decode_member("pub", obj["pub"])
         try:
             return _public_classes()[alg].from_public_bytes(pub)
         except ValueError as error:

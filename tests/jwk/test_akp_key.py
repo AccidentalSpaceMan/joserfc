@@ -5,8 +5,8 @@ from cryptography.hazmat.primitives.asymmetric import mldsa
 
 from joserfc import jwk
 from joserfc._rfc9964 import akp_key
-from joserfc.errors import InvalidKeyTypeError, KeyParameterError
-from joserfc.jwk import AKPKey, JWKRegistry, KeySet
+from joserfc.errors import InvalidKeyTypeError, KeyParameterError, MissingKeyError, UnsupportedKeyAlgorithmError
+from joserfc.jwk import AKPKey, ECKey, JWKRegistry, KeySet, OctKey, OKPKey, RSAKey
 from joserfc.util import urlsafe_b64decode, urlsafe_b64encode
 
 ALGORITHMS = ["ML-DSA-44", "ML-DSA-65", "ML-DSA-87"]
@@ -165,6 +165,52 @@ class TestAKPKey(TestCase):
         keys = KeySet([AKPKey.generate_key("ML-DSA-44", parameters={"kid": "a"})])
         imported = KeySet.import_key_set(keys.as_dict())
         self.assertIsInstance(imported.get_by_kid("a"), AKPKey)
+
+    def test_malformed_base64url_raises_key_parameter_error(self):
+        data = zero_seed_jwk("ML-DSA-44")
+        public = {k: v for k, v in data.items() if k != "priv"}
+        cases = [
+            {**public, "pub": public["pub"] + "="},  # padding
+            {**public, "pub": "!!" + public["pub"][2:]},  # outside the alphabet
+            {**public, "pub": "é" + public["pub"][1:]},  # not ASCII
+            {**public, "pub": public["pub"][:-1] + "_"},  # non-zero trailing bits
+            {**data, "priv": ZERO_SEED + "="},
+            {**data, "priv": ZERO_SEED[:-1] + "B"},
+            {**data, "pub": "!!" + data["pub"][2:]},
+        ]
+        for value in cases:
+            self.assertRaises(KeyParameterError, AKPKey.import_key, value)
+
+    def test_key_set_skips_unsupported_akp_alg(self):
+        # RFC 7517 Section 5: one key we cannot use must not break the others
+        ec_key = ECKey.generate_key("P-256", auto_kid=True)
+        unknown = {"kty": "AKP", "alg": "FUTURE-1", "pub": "AAAA"}
+        key_set = KeySet.import_key_set({"keys": [unknown, ec_key.as_dict(private=False), zero_seed_jwk("ML-DSA-44")]})
+        self.assertEqual([key.key_type for key in key_set.keys], ["EC", "AKP"])
+        self.assertEqual(key_set.keys[0].thumbprint(), ec_key.thumbprint())
+        self.assertRaises(MissingKeyError, KeySet.import_key_set, {"keys": [unknown]})
+        # importing that key on its own still reports why
+        self.assertRaises(UnsupportedKeyAlgorithmError, jwk.import_key, unknown)
+
+    def test_key_set_still_rejects_malformed_supported_key(self):
+        bad = {**zero_seed_jwk("ML-DSA-44"), "pub": "AAAA"}
+        self.assertRaises(KeyParameterError, KeySet.import_key_set, {"keys": [bad]})
+
+    def test_classical_key_cannot_claim_mldsa(self):
+        classical = [
+            ECKey.generate_key("P-256"),
+            OKPKey.generate_key("Ed25519"),
+            RSAKey.generate_key(2048),
+            OctKey.generate_key(256),
+        ]
+        for key in classical:
+            for alg in ALGORITHMS:
+                data = {**key.as_dict(private=True), "alg": alg}
+                self.assertRaises(UnsupportedKeyAlgorithmError, jwk.import_key, data)
+        # in a set, the mislabelled key is skipped like any other unusable key
+        mislabelled = {**classical[0].as_dict(private=False), "alg": "ML-DSA-44"}
+        key_set = KeySet.import_key_set({"keys": [mislabelled, zero_seed_jwk("ML-DSA-44")]})
+        self.assertEqual([key.key_type for key in key_set.keys], ["AKP"])
 
     def test_without_mldsa_support(self):
         # cryptography builds older than ML-DSA support must fail clearly, not crash

@@ -265,6 +265,9 @@ class BaseKey(Generic[NativePrivateKey, NativePublicKey], metaclass=ABCMeta):
         cls.binding.validate_dict_key_registry(data, cls.param_registry)
         cls.binding.validate_dict_key_registry(data, cls.value_registry)
         cls.binding.validate_dict_key_use_operations(data)
+        # RFC 9964 defines the ML-DSA algorithms for "AKP" keys only
+        if cls.key_type != "AKP" and data.get("alg") in ("ML-DSA-44", "ML-DSA-65", "ML-DSA-87"):
+            raise UnsupportedKeyAlgorithmError(f"'{data['alg']}' requires an 'AKP' key, not '{cls.key_type}'")
 
     @classmethod
     def import_key(
